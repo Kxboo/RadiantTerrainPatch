@@ -1,0 +1,4 @@
+*.exe
+*.dll
+*.tmp
+__pycache__/

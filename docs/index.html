@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radiant Terrain Patch</title>
+<meta name="description" content="Lets the Black Ops 3 Mod Tools load 8K terrain pictures. One double-click, undo any time.">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #ffffff; --soft: #f5f5f7; --ink: #1d1d1f; --dim: #6e6e73; --line: #d9d9de; --accent: #0066cc; --accent-ink: #ffffff;
+    --tile-a: #d98a4e; --tile-b: #8a4a26; --tile-c: #f0c59a; --code: #ececf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000; --soft: #161617; --ink: #f5f5f7; --dim: #a1a1a6; --line: #333336; --accent: #2997ff; --accent-ink: #001a33;
+      --tile-a: #c9773a; --tile-b: #5f2f16; --tile-c: #e9b587; --code: #242426;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.022em; line-height: 1.07; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(44px, 8.4vw, 92px); font-weight: 650; }
+  h2 { font-size: clamp(32px, 5vw, 52px); font-weight: 650; }
+  h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+  p { margin: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(1000px, 100% - 44px); margin-inline: auto; }
+  .lead { font-size: clamp(19px, 2.4vw, 25px); line-height: 1.38; color: var(--dim); max-width: 34ch; text-wrap: pretty; }
+
+  .hero { padding: clamp(64px, 11vh, 120px) 0 0; text-align: center; }
+  .hero .lead { margin: 22px auto 0; }
+  .cta { display: flex; gap: 26px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 32px; }
+  .btn { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 12px 24px; font-weight: 550; }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+
+  .stage { margin: clamp(48px, 8vh, 88px) auto 0; width: min(560px, 100%); }
+  .ground { position: relative; aspect-ratio: 1; border-radius: 28px; overflow: hidden; background: var(--tile-b); }
+  .ground canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stock { position: absolute; left: 0; bottom: 0; width: 50%; height: 50%; border: 2px solid #fff; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+  .tag { position: absolute; font-size: 14px; font-weight: 600; color: #fff; background: rgb(0 0 0 / .62); padding: 5px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .stock .tag { left: 14px; top: 14px; }
+  .ground > .tag { right: 18px; top: 18px; }
+  .stage figcaption { color: var(--dim); font-size: 15px; margin-top: 16px; text-align: center; }
+  figure { margin: 0; }
+
+  section { padding: clamp(80px, 13vh, 136px) 0 0; }
+  .head { max-width: 640px; }
+  .head p { margin-top: 16px; color: var(--dim); font-size: 19px; line-height: 1.45; }
+
+  ol.steps { list-style: none; margin: 44px 0 0; padding: 0; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .steps li { counter-increment: s; border-top: 1px solid var(--line); padding-top: 20px; }
+  .steps li::before { content: counter(s); display: block; font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 18px; color: var(--accent); }
+  .steps p { color: var(--dim); margin-top: 8px; }
+
+  .need { margin-top: 44px; border-top: 1px solid var(--line); }
+  .need div { display: grid; grid-template-columns: 1fr auto; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .need span:last-child { font-weight: 600; white-space: nowrap; }
+  .need .no { color: var(--dim); font-weight: 400 !important; }
+
+  .band { background: var(--soft); margin-top: clamp(80px, 13vh, 136px); padding: clamp(64px, 10vh, 104px) 0; }
+  .band section { padding: 0; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin: 44px 0 0; }
+  .facts dt { font-size: clamp(34px, 5vw, 48px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
+  .facts dd { margin: 10px 0 0; color: var(--dim); }
+
+  .faq { margin-top: 36px; border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; list-style: none; padding: 20px 40px 20px 0; font-size: 19px; font-weight: 550; position: relative; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; position: absolute; right: 8px; top: 27px; width: 9px; height: 9px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(45deg); transition: transform .2s; }
+  details[open] summary::after { transform: translateY(5px) rotate(225deg); }
+  details p { color: var(--dim); padding: 0 40px 22px 0; max-width: 66ch; }
+  code { font: 0.9em/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--code); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
+
+  footer { margin-top: clamp(80px, 13vh, 136px); border-top: 1px solid var(--line); padding: 28px 0 56px; color: var(--dim); font-size: 14px; }
+  footer p + p { margin-top: 6px; }
+
+  @media (max-width: 760px) {
+    ol.steps, .facts { grid-template-columns: 1fr; gap: 28px; }
+    .steps li { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; }
+    .steps li::before { grid-row: span 2; font-size: 34px; margin: 0; }
+    .steps li p { grid-column: 2; }
+    .ground { border-radius: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } summary::after { transition: none; } }
+</style>
+</head>
+<body>
+<header class="hero wrap">
+  <h1>8K terrain.<br>In Radiant.</h1>
+  <p class="lead">A tiny patch that lets the Black Ops&nbsp;3 Mod Tools load terrain pictures at full size.</p>
+  <div class="cta">
+    <a class="btn" href="https://github.com/Kxboo/RadiantTerrainPatch/archive/refs/heads/main.zip">Download</a>
+    <a href="https://github.com/Kxboo/RadiantTerrainPatch">View on GitHub</a>
+  </div>
+  <figure class="stage">
+    <div class="ground"><canvas id="ground" width="1120" height="1120" role="img" aria-label="A square of drawn ground. The bottom left quarter is what stock Radiant accepts, the whole square is what patched Radiant accepts."></canvas>
+      <span class="tag">8192 with the patch</span><div class="stock"><span class="tag">4096 stock</span></div></div>
+    <figcaption>To scale: one 8192 picture holds four times the pixels.</figcaption>
+  </figure>
+</header>
+
+<main class="wrap">
+  <section id="use">
+    <div class="head"><h2>Three steps.</h2><p>About a minute. Close Radiant first.</p></div>
+    <ol class="steps">
+      <li><h3>Download and unzip</h3><p>Put the folder anywhere you like.</p></li>
+      <li><h3>Run RadiantPatch.bat</h3><p>Double-click it. It finds Black Ops&nbsp;3 through Steam.</p></li>
+      <li><h3>Type 1, press Enter</h3><p>Done. Open your map in Radiant.</p></li>
+    </ol>
+  </section>
+
+  <section id="need">
+    <div class="head"><h2>Do I need it?</h2><p>Only if you work on a map with pictures larger than 4096, such as a Cold War map made with Greyhound.</p></div>
+    <div class="need">
+      <div><span>Seeing the terrain in Radiant</span><span>Yes</span></div>
+      <div><span>The Launcher's Light step, which runs Radiant</span><span>Yes</span></div>
+      <div><span>The Launcher's Link step</span><span class="no">No</span></div>
+      <div><span>Playing the finished map</span><span class="no">No</span></div>
+    </div>
+  </section>
+</main>
+
+<div class="band"><section class="wrap" id="safe">
+  <div class="head"><h2>Small. And yours to undo.</h2><p>It edits your own Radiant and keeps the stock file beside it. If it doesn't recognize your Radiant, it changes nothing.</p></div>
+  <dl class="facts">
+    <div><dt>32 bytes</dt><dd>That is the whole 8K change.</dd></div>
+    <div><dt>1 file</dt><dd>Only Radiant. Not the game, not your maps.</dd></div>
+    <div><dt>Type 3</dt><dd>Run it again to get stock Radiant back.</dd></div>
+  </dl>
+</section></div>
+
+<main class="wrap">
+  <section id="help">
+    <h2>Good to know.</h2>
+    <div class="faq">
+      <details><summary>How do I know this is my problem?</summary><p>Radiant's log says <code>Image size (8192,8192) exceeds the limit of 8192</code>. The message is misleading: stock Radiant really stops at 4096.</p></details>
+      <details><summary>It worked, and now the error is back</summary><p>Steam put the stock file back. That happens when you verify or update the Mod Tools. Run the patch again.</p></details>
+      <details><summary>It says my Radiant isn't one it knows</summary><p>Your file is another version, or something else changed it. In Steam, open Black Ops III - Mod Tools, then Properties, Installed Files, Verify. Then try again.</p></details>
+      <details><summary>It says Windows doesn't allow writing</summary><p>Right-click <code>RadiantPatch.bat</code> and choose Run as administrator.</p></details>
+      <details><summary>What is option 2, the 284 light probes?</summary><p>An extra for large maps. Stock Radiant allows 250 light probes in one sun volume; this allows 284. It has been used on one large Zombies map. Leave it off unless you hit that limit.</p></details>
+      <details><summary>Is there anything I should avoid?</summary><p>Don't use 8192 pictures of the types HDR, Eye Caustic or Custom. Stock Radiant refuses them, and a patched one may crash.</p></details>
+      <details><summary>How does it work?</summary><p>Every byte is listed in <a href="https://github.com/Kxboo/RadiantTerrainPatch/blob/main/docs/HOW-IT-WORKS.md">How it works</a>.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><p>Made by Kxboo for the Black Ops&nbsp;3 modding community.</p><p>Not affiliated with Activision, Treyarch or Valve. No game files are included.</p></div></footer>
+
+<script>
+  // The ground in the picture is drawn here: soft dunes and grains, the same every time.
+  (function () {
+    var c = document.getElementById('ground'), g = c.getContext('2d'), n = 280, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function grid(s) { var a = []; for (var i = 0; i < (s + 1) * (s + 1); i++) a.push(rnd()); return function (x, y) {
+      var fx = x * s, fy = y * s, ix = Math.min(s - 1, fx | 0), iy = Math.min(s - 1, fy | 0), u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+      var p = iy * (s + 1) + ix; return (a[p] * (1 - u) + a[p + 1] * u) * (1 - v) + (a[p + s + 1] * (1 - u) + a[p + s + 2] * u) * v; }; }
+    var L = [grid(4), grid(9), grid(22), grid(60)];
+    function rgb(name) { var h = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+    var H = new Float32Array(n * n);
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var u = x / n, v = y / n, w = L[0](u, v) * .55 + L[1](u, v) * .27 + L[2](u, v) * .12 + L[3](u, v) * .06; H[y * n + x] = w + .035 * Math.sin((u * 5 + v * 9 + w * 7) * 6.283); }
+    function draw() {
+      var a = rgb('--tile-a'), b = rgb('--tile-b'), d = rgb('--tile-c'), t = document.createElement('canvas'); t.width = t.height = n; var q = t.getContext('2d'), im = q.createImageData(n, n);
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+        var i = y * n + x, s = (H[i] - H[y * n + Math.max(0, x - 1)] + H[i] - H[Math.max(0, y - 1) * n + x]) * 9 + .5; s = Math.max(0, Math.min(1, s));
+        for (var k = 0; k < 3; k++) im.data[i * 4 + k] = s < .5 ? b[k] + (a[k] - b[k]) * s * 2 : a[k] + (d[k] - a[k]) * (s * 2 - 1);
+        im.data[i * 4 + 3] = 255;
+      }
+      q.putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, c.width, c.height);
+    }
+    draw(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  })();
+</script>
+</body>
+</html>
